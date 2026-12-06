@@ -51,7 +51,9 @@ For example, `![[example.pdf|10]]` renders at `100px`, while `![[example.pdf|500
 
 ## Support development
 
-If you find this plugin useful, consider [supporting my work](https://github.com/Puhhh/Puhhh#support-my-work).
+If you find this plugin useful, consider supporting its development.
+
+[![Support my work](assets/support-my-work.svg)](https://github.com/Puhhh/Puhhh#support-my-work)
 
 All plugin features remain free.
 
