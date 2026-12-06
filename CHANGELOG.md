@@ -12,6 +12,10 @@ The format uses Keep a Changelog-style categories, and the project follows Seman
 
 - Added optional support links for users who wish to support ongoing development. All plugin features remain free.
 
+### Security
+
+- Update vulnerable development dependencies and pin patched transitive tooling dependencies; plugin behavior and Obsidian compatibility remain unchanged.
+
 ## [0.1.1] - 2026-07-30
 
 ### Fixed

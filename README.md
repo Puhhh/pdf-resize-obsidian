@@ -76,6 +76,8 @@ npm run build
 
 Do not edit `main.js` by hand.
 
+Development dependency overrides pin patched Moment and Minimatch versions where upstream tooling still requests vulnerable releases. The JSON schema validator is updated within 5.x to support Minimatch's named exports. Recheck these overrides when updating the parent packages; they do not change Obsidian runtime dependencies.
+
 ## Release
 
 GitHub Releases are published by GitHub Actions when a version tag is pushed.

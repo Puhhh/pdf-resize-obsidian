@@ -23,5 +23,19 @@
     "obsidian": "^1.8.10",
     "typescript": "^5.9.3",
     "vitest": "^4.1.9"
+  },
+  "overrides": {
+    "eslint-plugin-obsidianmd": {
+      "eslint-plugin-json-schema-validator": {
+        ".": "5.3.2",
+        "minimatch@>=7": "11.0.10"
+      }
+    },
+    "eslint-plugin-n": {
+      "minimatch@>=7": "11.0.10"
+    },
+    "obsidian": {
+      "moment": "2.31.0"
+    }
   }
 }
