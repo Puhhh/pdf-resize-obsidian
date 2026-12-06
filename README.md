@@ -1,7 +1,7 @@
 # PDF Resize
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.1-blue)](./manifest.json)
+[![Version](https://img.shields.io/badge/version-0.1.2-blue)](./manifest.json)
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.8%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tests](https://img.shields.io/badge/tests-vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
@@ -48,6 +48,12 @@ Widths must be whole numbers from `1` through `4096`. Values from `1` through `9
 For example, `![[example.pdf|10]]` renders at `100px`, while `![[example.pdf|500]]` renders at `500px`.
 
 `![[example.pdf]]` keeps Obsidian's default PDF size.
+
+## Support development
+
+If you find this plugin useful, consider [supporting my work](https://github.com/Puhhh/Puhhh#support-my-work).
+
+All plugin features remain free.
 
 ## Development
 

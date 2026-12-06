@@ -6,7 +6,11 @@ The format uses Keep a Changelog-style categories, and the project follows Seman
 
 ## [Unreleased]
 
-No unreleased changes yet.
+## [0.1.2] - Unreleased
+
+### Added
+
+- Added optional support links for users who wish to support ongoing development. All plugin features remain free.
 
 ## [0.1.1] - 2026-07-30
 
