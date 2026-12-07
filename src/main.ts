@@ -1,4 +1,6 @@
 import {
+  MarkdownView,
+  Notice,
   MarkdownPostProcessorContext,
   MarkdownRenderChild,
   Plugin,
@@ -13,6 +15,9 @@ import {
   releasePdfResizeRoot,
   resizePdfEmbeds,
 } from './pdfResize';
+import { PdfWidthCommand, PdfWidthEditorRegistry } from './pdfWidthCommand';
+import { PdfWidthSuggest } from './pdfWidthSuggest';
+import { prioritizePdfWidthSuggest } from './pdfWidthSuggestPriority';
 import { ResizeObservation } from './resizeObservation';
 
 class PdfResizeRenderChild extends MarkdownRenderChild {
@@ -112,6 +117,29 @@ class PdfResizeRenderChild extends MarkdownRenderChild {
 
 export default class PdfResizePlugin extends Plugin {
   onload(): void {
+    const editors = new PdfWidthEditorRegistry();
+    const widthCommand = new PdfWidthCommand(this.app, editors);
+    this.registerEditorExtension(editors.extension);
+    this.register(() => widthCommand.dispose());
+    const widthSuggest = new PdfWidthSuggest(this.app, editors);
+    this.registerEditorSuggest(widthSuggest);
+    this.register(() => widthSuggest.dispose());
+    if (!prioritizePdfWidthSuggest(this.app, widthSuggest)) {
+      widthSuggest.dispose();
+      new Notice('Inline PDF widths are unavailable in this Obsidian version. Use the change PDF width command instead.');
+    }
+    this.addCommand({
+      id: 'change-pdf-width',
+      name: 'Change PDF width',
+      callback: () => {
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+        if (!view || view.getMode() !== 'source') {
+          new Notice('Open a Markdown note in editing mode, then place the cursor inside a PDF embed.');
+          return;
+        }
+        widthCommand.run(view.editor, view);
+      },
+    });
     this.registerEditorExtension(pdfResizeLivePreviewExtension);
     this.registerMarkdownPostProcessor(
       (element: HTMLElement, context: MarkdownPostProcessorContext) => {

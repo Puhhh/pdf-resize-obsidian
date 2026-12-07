@@ -6,7 +6,19 @@ The format uses Keep a Changelog-style categories, and the project follows Seman
 
 ## [Unreleased]
 
-## [0.1.2] - Unreleased
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- Offer inline 320/500/720px suggestions after `|` inside PDF wiki embeds, with keyboard/click selection, numeric filtering, and Escape to continue manual sizing.
+- Add **Change PDF width** for the PDF wiki embed under a single cursor in Source mode or Live Preview, with 320/500/720px presets, custom widths of 100–4096px, and numeric-width reset.
+- Preserve PDF link parameters and editor Undo/Redo; protect text aliases and literal code/comment examples, cancel stale choices, and document explicit command edits to Markdown notes.
+
+### Fixed
+
+- Keep **Change PDF width** visible in the command palette outside editing mode and show guidance instead of hiding the command.
+
+## [0.1.2] - 2026-12-06
 
 ### Added
 
