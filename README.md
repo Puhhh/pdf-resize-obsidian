@@ -77,7 +77,7 @@ Text aliases such as `![[Paper.pdf|Article title]]` and unsupported suffixes suc
 
 If you find this plugin useful, consider supporting its development.
 
-[![Support my work](assets/support-my-work.svg)](https://github.com/Puhhh#support-my-work)
+[![Support my work](docs/assets/support-my-work.svg)](https://github.com/Puhhh#support-my-work)
 
 All plugin features remain free.
 
