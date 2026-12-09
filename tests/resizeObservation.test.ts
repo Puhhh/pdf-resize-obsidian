@@ -34,3 +34,25 @@ describe('ResizeObservation', () => {
     expect(() => observation.clear()).not.toThrow();
   });
 });
+
+it('deduplicates containing blocks and keeps the root observed while targets move', () => {
+  const observe = vi.fn(); const unobserve = vi.fn();
+  const root = document.createElement('div');
+  const block = document.createElement('div'); const other = document.createElement('div');
+  const first = document.createElement('span'); const second = document.createElement('span');
+  root.append(block, other); block.append(first, second);
+  const observation = new ResizeObservation({ observe, unobserve } as unknown as ResizeObserver, root);
+  observation.sync([first, second, root]);
+  expect(observe.mock.calls.filter(([el]) => el === root)).toHaveLength(1);
+  expect(observe.mock.calls.filter(([el]) => el === block)).toHaveLength(1);
+  observation.sync([first, second]);
+  expect(unobserve).not.toHaveBeenCalled();
+  other.append(first, second);
+  observation.sync([first, second]);
+  expect(unobserve).toHaveBeenCalledWith(block);
+  expect(observe).toHaveBeenCalledWith(other);
+  observation.clear();
+  expect(unobserve).toHaveBeenCalledWith(first);
+  expect(unobserve).toHaveBeenCalledWith(other);
+  expect(unobserve.mock.calls.some(([el]) => el === root)).toBe(false);
+});

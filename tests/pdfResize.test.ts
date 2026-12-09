@@ -86,7 +86,7 @@ describe('parsePdfWidthsFromMarkdown', () => {
       parsePdfWidthsFromMarkdown(
         '![[Documents/First file.pdf|500]]\n![[Photo.png|300]]\n![[Second.PDF#page=2|720]]',
       ),
-    ).toEqual([500, 720]);
+    ).toEqual([{ unit: 'px', value: 500 }, { unit: 'px', value: 720 }]);
   });
 
   it('keeps invalid and missing PDF widths as default-size entries', () => {
@@ -193,7 +193,7 @@ describe('resizePdfEmbeds', () => {
     const second = createEmbed({ src: 'Second.pdf' });
     root.append(first, second);
 
-    const resized = resizePdfEmbeds(root, [500, 720]);
+    const resized = resizePdfEmbeds(root, [{ unit: 'px', value: 500 }, { unit: 'px', value: 720 }]);
 
     expect(resized).toEqual([first, second]);
     expect(first.style.getPropertyValue('--pdf-resize-scale')).toBe('0.5');
@@ -309,16 +309,103 @@ describe('resizePdfEmbeds', () => {
     root.append(pdf);
 
     claimPdfResizeRoot(root, oldOwner);
-    resizePdfEmbeds(root, [500], oldOwner);
+    resizePdfEmbeds(root, [{ unit: 'px', value: 500 }], oldOwner);
     claimPdfResizeRoot(root, newOwner);
-    resizePdfEmbeds(root, [720], newOwner);
+    resizePdfEmbeds(root, [{ unit: 'px', value: 720 }], newOwner);
 
-    expect(resizePdfEmbeds(root, [400], oldOwner)).toEqual([]);
+    expect(resizePdfEmbeds(root, [{ unit: 'px', value: 400 }], oldOwner)).toEqual([]);
     expect(pdf.style.getPropertyValue('--pdf-resize-scale')).toBe('0.72');
 
     releasePdfResizeRoot(root, oldOwner);
-    expect(resizePdfEmbeds(root, [400], oldOwner)).toEqual([]);
+    expect(resizePdfEmbeds(root, [{ unit: 'px', value: 400 }], oldOwner)).toEqual([]);
 
     releasePdfResizeRoot(root, newOwner);
+  });
+});
+
+describe('mixed source sizes', () => {
+  it('keeps units and default entries in source occurrence order', () => {
+    expect(parsePdfWidthsFromMarkdown('![[A.pdf|75%]] ![[A.pdf|500]] ![[A.pdf]] ![[B.pdf|101%]] ![[X.png|50%]]'))
+      .toEqual([{ unit: 'percent', value: 75 }, { unit: 'px', value: 500 }, null, null]);
+  });
+  it('keeps count mismatch fallback and native attribute precedence', () => {
+    const root = document.createElement('div');
+    const pdf = createEmbed({ src: 'A.pdf', width: '500', alt: '75%' });
+    root.append(pdf);
+    resizePdfEmbeds(root, [{ unit: 'percent', value: 75 }, null]);
+    expect(pdf.style.getPropertyValue('--pdf-resize-width')).toBe('500px');
+  });
+});
+
+describe('relative geometry', () => {
+  function fixture(token = '75%', nested = false) {
+    const root = document.createElement('div');
+    const block = document.createElement(nested ? 'li' : 'div');
+    const wrapper = document.createElement('span');
+    const pdf = createEmbed({ src: 'Guide.pdf', width: token });
+    root.append(block); block.append(wrapper); wrapper.append(pdf);
+    let available = 800;
+    Object.defineProperty(block, 'clientWidth', { configurable: true, get: () => available });
+    // Model CSS/native layout, including temporary restoration of full width.
+    Object.defineProperty(pdf, 'offsetWidth', { configurable: true, get: () => {
+      const styled = Number.parseFloat(pdf.style.getPropertyValue('--pdf-resize-width'));
+      return Number.isFinite(styled) ? styled : available * .75;
+    } });
+    return { root, block, pdf, setWidth: (value: number) => { available = value; } };
+  }
+  it('grows and shrinks from a stable containing block, even with an embed root', () => {
+    const f = fixture();
+    for (const [available, expected] of [[800, 600], [1200, 900], [400, 300]]) {
+      f.setWidth(available);
+      resizePdfEmbeds(f.pdf);
+      expect(f.pdf.style.getPropertyValue('--pdf-resize-width')).toBe(`${expected}px`);
+      expect(f.pdf.style.getPropertyValue('--pdf-resize-height')).toBe('600px');
+      for (let i = 0; i < 5; i++) resizePdfEmbeds(f.pdf);
+      expect(f.pdf.style.getPropertyValue('--pdf-resize-width')).toBe(`${expected}px`);
+    }
+  });
+  it('uses local list or callout content width minus padding', () => {
+    const f = fixture('75%', true);
+    f.block.className = 'callout-content';
+    // Test fixture: simulate theme-provided container padding.
+    // eslint-disable-next-line obsidianmd/no-static-styles-assignment
+    f.block.style.padding = '0 20px';
+    f.setWidth(440);
+    resizePdfEmbeds(f.root);
+    expect(f.pdf.style.getPropertyValue('--pdf-resize-width')).toBe('300px');
+  });
+  it('enforces the minimum without exceeding a narrow block', () => {
+    const f = fixture('1%');
+    resizePdfEmbeds(f.root);
+    expect(f.pdf.style.getPropertyValue('--pdf-resize-width')).toBe('100px');
+    f.setWidth(80); resizePdfEmbeds(f.root);
+    expect(f.pdf.style.getPropertyValue('--pdf-resize-width')).toBe('80px');
+  });
+  it('defers hidden layouts and recovers when measurable', () => {
+    const f = fixture(); f.setWidth(0);
+    expect(resizePdfEmbeds(f.root)).toEqual([]);
+    expect(f.pdf.style.cssText).toBe('');
+    f.setWidth(800); resizePdfEmbeds(f.root);
+    expect(f.pdf.style.getPropertyValue('--pdf-resize-width')).toBe('600px');
+    f.setWidth(Number.POSITIVE_INFINITY);
+    expect(resizePdfEmbeds(f.root)).toEqual([]);
+  });
+  it('switches units and cleans up invalid values without changing source attributes', () => {
+    const f = fixture();
+    resizePdfEmbeds(f.root);
+    f.pdf.setAttribute('width', '500'); resizePdfEmbeds(f.root);
+    expect(f.pdf.style.getPropertyValue('--pdf-resize-width')).toBe('500px');
+    f.pdf.setAttribute('width', '101%');
+    expect(resizePdfEmbeds(f.root)).toEqual([]);
+    expect(f.pdf.classList.contains('pdf-resize-embed')).toBe(false);
+    expect(f.pdf.getAttribute('width')).toBe('101%');
+  });
+  it('uses source percentage or DOM data-alt without losing occurrence identity', () => {
+    const f = fixture();
+    resizePdfEmbeds(f.root, [{ unit: 'percent', value: 50 }]);
+    expect(f.pdf.style.getPropertyValue('--pdf-resize-width')).toBe('400px');
+    f.pdf.removeAttribute('width'); f.pdf.setAttribute('data-alt', '100%');
+    resizePdfEmbeds(f.root);
+    expect(f.pdf.style.getPropertyValue('--pdf-resize-width')).toBe('800px');
   });
 });

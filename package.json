@@ -1,6 +1,6 @@
 {
   "name": "obsidian-pdf-resize",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Obsidian plugin for resizing embedded PDF files with wiki-link dimensions",
   "license": "MIT",
   "main": "main.js",

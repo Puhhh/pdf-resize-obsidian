@@ -11,6 +11,11 @@ Object.defineProperties(HTMLElement.prototype, {
     this.appendChild(el);
     return el;
   } },
+  createDiv: { configurable: true, value(this: HTMLElement) {
+    const el = document.createElement('div');
+    this.appendChild(el);
+    return el;
+  } },
   empty: { configurable: true, value(this: HTMLElement) { this.replaceChildren(); } },
   setText: { configurable: true, value(this: HTMLElement, text: string) { this.textContent = text; } },
 });
@@ -41,11 +46,11 @@ export class Notice {
 }
 export class MarkdownView {}
 export const Plugin = vi.fn();
-export const MarkdownRenderChild = vi.fn();
+export class MarkdownRenderChild { constructor(public containerEl: HTMLElement) {} }
 
 export const editorInfoField = StateField.define<{ editor?: unknown } | null>({ create: () => null, update: value => value });
 
-export type MockWidthAction = { label: string; width: number | null } | { label: string; custom: true };
+export type MockWidthAction = { label: string; width: import('../../src/pdfSize').PdfSize | null } | { label: string; custom: true };
 
 export class EditorSuggest<T> {
   context: unknown = null;

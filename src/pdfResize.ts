@@ -1,8 +1,8 @@
-export const MIN_PDF_WIDTH = 100;
-export const MAX_PDF_WIDTH = 4096;
+import { getPdfAvailableWidth, getPdfContainingBlock } from './pdfLayout';
+import { MIN_PDF_WIDTH, parsePdfSize, type PdfSize } from './pdfSize';
+export { MIN_PDF_WIDTH, MAX_PDF_WIDTH } from './pdfSize';
 
 const PDF_EMBED_SELECTOR = '.internal-embed[src], .internal-embed[data-src]';
-const WIDTH_TOKEN_PATTERN = /^[0-9]{1,4}$/;
 const PDF_PATH_PATTERN = /\.pdf(?:$|[?#])/i;
 const WIKI_EMBED_PATTERN = /!\[\[([^\]\r\n]{1,4096})\]\]/g;
 const RESIZED_CLASS = 'pdf-resize-embed';
@@ -14,16 +14,8 @@ const RESIZE_OWNERS = new WeakMap<HTMLElement, object>();
 const ROOT_OWNERS = new WeakMap<Node, object>();
 
 export function parsePdfWidth(value: string | null | undefined): number | null {
-  if (value === null || value === undefined || !WIDTH_TOKEN_PATTERN.test(value)) {
-    return null;
-  }
-
-  const width = Number.parseInt(value, 10);
-  if (width < 1 || width > MAX_PDF_WIDTH) {
-    return null;
-  }
-
-  return Math.max(width, MIN_PDF_WIDTH);
+  const size = parsePdfSize(value);
+  return size?.unit === 'px' ? Math.max(size.value, MIN_PDF_WIDTH) : null;
 }
 
 export function isPdfEmbed(element: Element): boolean {
@@ -31,12 +23,12 @@ export function isPdfEmbed(element: Element): boolean {
   return source !== null && isPdfSource(source);
 }
 
-export function parsePdfWidthsFromMarkdown(source: string): Array<number | null> {
+export function parsePdfWidthsFromMarkdown(source: string): Array<PdfSize | null> {
   if (source.length > MAX_MARKDOWN_SECTION_LENGTH) {
     return [];
   }
 
-  const widths: Array<number | null> = [];
+  const widths: Array<PdfSize | null> = [];
 
   for (const match of source.matchAll(WIKI_EMBED_PATTERN)) {
     const embed = match[1];
@@ -48,7 +40,8 @@ export function parsePdfWidthsFromMarkdown(source: string): Array<number | null>
     }
 
     const widthToken = separatorIndex === -1 ? null : embed.slice(separatorIndex + 1);
-    widths.push(parsePdfWidth(widthToken));
+    const size = parsePdfSize(widthToken);
+    widths.push(size?.unit === 'px' ? { ...size, value: Math.max(size.value, MIN_PDF_WIDTH) } : size);
   }
 
   return widths;
@@ -79,7 +72,7 @@ export function releasePdfResizeRoot(root: Node, owner: object): void {
 
 export function resizePdfEmbeds(
   root: ParentNode & Node,
-  sourceWidths?: ReadonlyArray<number | null>,
+  sourceWidths?: ReadonlyArray<PdfSize | null>,
   owner?: object,
 ): HTMLElement[] {
   const rootOwner = ROOT_OWNERS.get(root);
@@ -104,11 +97,26 @@ export function resizePdfEmbeds(
       continue;
     }
 
-    element.style.removeProperty(WIDTH_PROPERTY);
+    const available = width.unit === 'percent' ? getPdfAvailableWidth(getPdfContainingBlock(element)) : null;
+    if (width.unit === 'percent' && available === null) {
+      clearPdfEmbedSize(element, owner);
+      continue;
+    }
+    // Recover full native layout before applying the share. A native percentage
+    // width attribute must not make us take a percentage of a percentage.
+    if (available !== null) {
+      element.classList.add(RESIZED_CLASS);
+      element.style.setProperty(WIDTH_PROPERTY, `${available}px`);
+    } else {
+      element.style.removeProperty(WIDTH_PROPERTY);
+    }
     element.style.removeProperty(HEIGHT_PROPERTY);
     const layoutWidth = element.offsetWidth;
     const layoutHeight = element.offsetHeight;
-    const scale = calculatePdfScale(width, layoutWidth);
+    const requestedWidth = width.unit === 'px'
+      ? Math.max(MIN_PDF_WIDTH, width.value)
+      : Math.min(available!, Math.max(MIN_PDF_WIDTH, available! * width.value / 100));
+    const scale = calculatePdfScale(requestedWidth, layoutWidth);
     if (scale === null) {
       clearPdfEmbedSize(element, owner);
       continue;
@@ -169,11 +177,11 @@ function getPdfSource(element: Element): string | null {
   return element.getAttribute('src') ?? element.getAttribute('data-src');
 }
 
-function getRenderedPdfWidth(element: HTMLElement): number | null {
+function getRenderedPdfWidth(element: HTMLElement): PdfSize | null {
   const widthAttribute = element.getAttribute('width');
   if (widthAttribute !== null) {
-    return parsePdfWidth(widthAttribute);
+    return parsePdfSize(widthAttribute);
   }
 
-  return parsePdfWidth(element.getAttribute('alt') ?? element.getAttribute('data-alt'));
+  return parsePdfSize(element.getAttribute('alt') ?? element.getAttribute('data-alt'));
 }

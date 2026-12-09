@@ -10,7 +10,7 @@ import {
 } from './pdfResize';
 import { ResizeObservation } from './resizeObservation';
 
-class PdfResizeLivePreviewView {
+export class PdfResizeLivePreviewView {
   private readonly observer: MutationObserver | null;
   private readonly resizeObserver: ResizeObserver | null;
   private readonly resizeObservation: ResizeObservation;

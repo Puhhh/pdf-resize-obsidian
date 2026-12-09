@@ -6,6 +6,18 @@ The format uses Keep a Changelog-style categories, and the project follows Seman
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
+### Fixed
+
+- Place the custom-width label above its input and space action buttons to avoid overlap in narrow dialogs.
+
+### Added
+
+- Support whole percentage PDF widths from `1%` through `100%`, such as `![[file.pdf|75%]]`, relative to the containing block in Reading view and Live Preview. Width follows pane changes, with a 100px minimum capped by available space.
+- Add **Custom width…** to the inline menu after `|`, opening pixel/percentage input directly with the existing numeric suffix prefilled. Confirming edits only that suffix; cancellation and stale choices leave the note unchanged.
+- Accept percentage widths in **Custom width…** and allow the width command to replace or reset pixel and percentage sizes while preserving PDF parameters.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added

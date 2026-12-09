@@ -1,4 +1,4 @@
-import { MAX_PDF_WIDTH, MIN_PDF_WIDTH, parsePdfWidth } from './pdfResize';
+import { MIN_PDF_WIDTH, parsePdfSize, formatPdfSize, type PdfSize } from './pdfSize';
 
 export interface PdfWidthTarget {
   start: number;
@@ -41,7 +41,7 @@ export function resolvePdfWidthTarget(source: string, cursor: number): PdfWidthR
     const path = pipe < 0 ? body : body.slice(0, pipe);
     if (!/\.pdf(?:$|[?#])/i.test(path)) return { kind: 'unsupported' };
     const alias = pipe < 0 ? null : body.slice(pipe + 1);
-    if (alias !== null && parsePdfWidth(alias) === null) return { kind: 'protected-alias' };
+    if (alias !== null && parsePdfSize(alias) === null) return { kind: 'protected-alias' };
     return {
       kind: 'target',
       target: {
@@ -203,22 +203,24 @@ export interface PdfWidthEdit {
 }
 
 /** null means reset; no edit means the requested source is already present. */
-export function planPdfWidthEdit(target: PdfWidthTarget, width: number | null): PdfWidthEdit | null {
-  if (target.alias !== null && parsePdfWidth(target.alias) === null) return null;
-  if (width !== null && (!Number.isInteger(width) || width < MIN_PDF_WIDTH || width > MAX_PDF_WIDTH)) return null;
+export function planPdfWidthEdit(target: PdfWidthTarget, width: PdfSize | null): PdfWidthEdit | null {
+  if (target.alias !== null && parsePdfSize(target.alias) === null) return null;
+  if (width !== null && (!Number.isInteger(width.value) || !parsePdfSize(formatPdfSize(width))
+    || (width.unit === 'px' && width.value < MIN_PDF_WIDTH))) return null;
+  const token = width === null ? null : formatPdfSize(width);
   if (width === null) {
     return target.aliasStart === null ? null : { from: target.aliasStart, to: target.end - 2, text: '' };
   }
-  if (target.alias === String(width)) return null;
+  if (target.alias === token) return null;
   return target.aliasStart === null
-    ? { from: target.end - 2, to: target.end - 2, text: `|${width}` }
-    : { from: target.aliasStart + 1, to: target.end - 2, text: String(width) };
+    ? { from: target.end - 2, to: target.end - 2, text: `|${token}` }
+    : { from: target.aliasStart + 1, to: target.end - 2, text: token! };
 }
 
-export function parseCustomPdfWidth(value: string): number | null {
-  if (!/^[0-9]{3,4}$/.test(value)) return null;
-  const width = Number(value);
-  return width >= MIN_PDF_WIDTH && width <= MAX_PDF_WIDTH ? width : null;
+export function parseCustomPdfWidth(value: string): PdfSize | null {
+  const size = parsePdfSize(value);
+  if (!size || (size.unit === 'px' && (!/^[0-9]{3,4}$/.test(value) || size.value < MIN_PDF_WIDTH))) return null;
+  return size;
 }
 
 export interface PdfWidthCompletion {

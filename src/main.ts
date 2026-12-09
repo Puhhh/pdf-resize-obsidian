@@ -18,9 +18,10 @@ import {
 import { PdfWidthCommand, PdfWidthEditorRegistry } from './pdfWidthCommand';
 import { PdfWidthSuggest } from './pdfWidthSuggest';
 import { prioritizePdfWidthSuggest } from './pdfWidthSuggestPriority';
+import type { PdfSize } from './pdfSize';
 import { ResizeObservation } from './resizeObservation';
 
-class PdfResizeRenderChild extends MarkdownRenderChild {
+export class PdfResizeRenderChild extends MarkdownRenderChild {
   private readonly observer: MutationObserver | null;
   private readonly resizeObserver: ResizeObserver | null;
   private readonly resizeObservation: ResizeObservation;
@@ -31,7 +32,7 @@ class PdfResizeRenderChild extends MarkdownRenderChild {
 
   constructor(
     containerEl: HTMLElement,
-    private readonly sourceWidths: ReadonlyArray<number | null>,
+    private readonly sourceWidths: ReadonlyArray<PdfSize | null>,
   ) {
     super(containerEl);
     const window = containerEl.ownerDocument.defaultView;

@@ -1,9 +1,11 @@
+import { getPdfContainingBlock } from './pdfLayout';
+
 export class ResizeObservation {
   private observedElements = new Set<HTMLElement>();
 
   constructor(
     private readonly observer: ResizeObserver | null,
-    root: HTMLElement,
+    private readonly root: HTMLElement,
   ) {
     this.observer?.observe(root);
   }
@@ -14,6 +16,12 @@ export class ResizeObservation {
     }
 
     const nextElements = new Set(elements);
+    for (const element of elements) {
+      const block = getPdfContainingBlock(element);
+      if (block) nextElements.add(block);
+    }
+    // The root stays observed independently of changing embed/block targets.
+    nextElements.delete(this.root);
     for (const element of this.observedElements) {
       if (!nextElements.has(element)) {
         this.observer.unobserve(element);
@@ -28,6 +36,7 @@ export class ResizeObservation {
   }
 
   clear(): void {
+    for (const element of this.observedElements) this.observer?.unobserve(element);
     this.observedElements.clear();
   }
 }
