@@ -6,6 +6,13 @@ The format uses Keep a Changelog-style categories, and the project follows Seman
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
+### Added
+
+- Add **Normalize PDF widths in current note** with 320/500/720px presets, custom pixel or percentage widths, all-eligible or missing-size modes, and a paginated preview before explicit application.
+- Apply batch width changes in one editor transaction while preserving PDF parameters and protecting aliases and literal examples. Reject stale previews and cancel pending sessions when dismissed or unloaded.
+
 ## [0.3.0] - 2026-12-09
 
 ### Fixed

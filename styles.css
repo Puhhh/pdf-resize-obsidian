@@ -30,3 +30,22 @@
   flex-wrap: wrap;
   gap: var(--size-4-2);
 }
+
+.pdf-resize-batch-rows {
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.pdf-resize-batch-row {
+  border-bottom: 1px solid var(--background-modifier-border);
+  padding: var(--size-4-2) 0;
+  overflow-wrap: anywhere;
+}
+
+.pdf-resize-batch-row > p {
+  margin: 0 0 var(--size-4-1);
+}
+
+.pdf-resize-batch select {
+  max-width: 100%;
+}

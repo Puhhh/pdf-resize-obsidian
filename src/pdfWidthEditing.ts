@@ -12,45 +12,59 @@ export type PdfWidthResolution =
   | { kind: 'target'; target: PdfWidthTarget }
   | { kind: 'unsupported' | 'protected-alias' };
 
+export interface PdfWidthOccurrence {
+  target: PdfWidthTarget;
+  path: string;
+  line: number;
+  ordinal: number;
+  protectedAlias: boolean;
+}
+
+/** Analyze literal context once and enumerate source occurrences, never rendered DOM. */
+export function collectPdfWidthOccurrences(source: string): PdfWidthOccurrence[] {
+  const mask = literalMask(source);
+  const occurrences: PdfWidthOccurrence[] = [];
+  let lineStart = 0;
+  let lineNumber = 1;
+  for (const line of source.split('\n')) {
+    const pattern = /!\[\[([^[\]\r\n]{1,4096})\]\]/g;
+    let depth = 0;
+    let scanned = lineStart;
+    for (const match of line.matchAll(pattern)) {
+      const start = lineStart + match.index;
+      const end = start + match[0].length;
+      // Advance once across each line, including previous links, rather than
+      // rescanning every candidate's prefix. Match the cursor resolver's rules.
+      while (scanned < start - 1) {
+        const i = scanned++;
+        if (mask[i] || mask[i + 1] || (source[i] !== '[' && source[i] !== ']') || escaped(source, i)) continue;
+        if (source.startsWith('[[', i)) { depth++; scanned++; }
+        else if (source.startsWith(']]', i)) { depth = Math.max(0, depth - 1); scanned++; }
+      }
+      if (depth !== 0 || escaped(source, start) || mask.subarray(start, end).some(Boolean)) continue;
+      const body = match[1];
+      const pipe = body.indexOf('|');
+      const path = pipe < 0 ? body : body.slice(0, pipe);
+      if (!/\.pdf(?:$|[?#])/i.test(path)) continue;
+      const alias = pipe < 0 ? null : body.slice(pipe + 1);
+      occurrences.push({
+        target: { start, end, original: match[0], alias, aliasStart: pipe < 0 ? null : start + 3 + pipe },
+        path, line: lineNumber, ordinal: occurrences.length + 1,
+        protectedAlias: alias !== null && parsePdfSize(alias) === null,
+      });
+    }
+    lineStart += line.length + 1;
+    lineNumber++;
+  }
+  return occurrences;
+}
+
 /** Resolve exactly the source occurrence containing the cursor, never a nearby PDF. */
 export function resolvePdfWidthTarget(source: string, cursor: number): PdfWidthResolution {
-  if (!Number.isInteger(cursor) || cursor < 0 || cursor >= source.length) {
-    return { kind: 'unsupported' };
-  }
-  const mask = literalMask(source);
-  const lineStart = cursor === 0 ? 0 : source.lastIndexOf('\n', cursor - 1) + 1;
-  const nextLine = source.indexOf('\n', cursor);
-  const lineEnd = nextLine < 0 ? source.length : nextLine;
-  const line = source.slice(lineStart, lineEnd);
-  const pattern = /!\[\[([^[\]\r\n]{1,4096})\]\]/g;
-  for (const match of line.matchAll(pattern)) {
-    const start = lineStart + match.index;
-    const end = start + match[0].length;
-    if (cursor < start || cursor >= end) continue;
-    if (escaped(source, start) || mask.slice(start, end).some(Boolean)) return { kind: 'unsupported' };
-    // An unmatched enclosing wiki delimiter makes a nested regex match unsafe.
-    let depth = 0;
-    for (let i = lineStart; i < start - 1; i++) {
-      if (mask[i] || mask[i + 1] || (source[i] !== '[' && source[i] !== ']') || escaped(source, i)) continue;
-      if (source.startsWith('[[', i)) { depth++; i++; }
-      else if (source.startsWith(']]', i)) { depth = Math.max(0, depth - 1); i++; }
-    }
-    if (depth !== 0) return { kind: 'unsupported' };
-    const body = match[1];
-    const pipe = body.indexOf('|');
-    const path = pipe < 0 ? body : body.slice(0, pipe);
-    if (!/\.pdf(?:$|[?#])/i.test(path)) return { kind: 'unsupported' };
-    const alias = pipe < 0 ? null : body.slice(pipe + 1);
-    if (alias !== null && parsePdfSize(alias) === null) return { kind: 'protected-alias' };
-    return {
-      kind: 'target',
-      target: {
-        start, end, original: match[0], alias,
-        aliasStart: pipe < 0 ? null : start + 3 + pipe,
-      },
-    };
-  }
-  return { kind: 'unsupported' };
+  if (!Number.isInteger(cursor) || cursor < 0 || cursor >= source.length) return { kind: 'unsupported' };
+  const occurrence = collectPdfWidthOccurrences(source).find(({ target }) => cursor >= target.start && cursor < target.end);
+  if (!occurrence) return { kind: 'unsupported' };
+  return occurrence.protectedAlias ? { kind: 'protected-alias' } : { kind: 'target', target: occurrence.target };
 }
 
 function escaped(source: string, offset: number): boolean {
