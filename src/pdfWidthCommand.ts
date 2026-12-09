@@ -27,6 +27,15 @@ export class PdfWidthEditorRegistry {
   }
 }
 
+export function isCurrentPdfWidthEditor(
+  app: App, editors: Pick<PdfWidthEditorRegistry, 'isEditable'>, editor: Editor, view: MarkdownView,
+): boolean {
+  return view instanceof MarkdownView && app.workspace.getActiveViewOfType(MarkdownView) === view
+    && !!view.file && view.editor === editor && view.getMode() === 'source'
+    && view.containerEl.isConnected && app.workspace.getLeavesOfType('markdown').includes(view.leaf)
+    && editors.isEditable(editor);
+}
+
 export class PdfWidthCommand {
   private pending: PdfWidthPickerSession | null = null;
   private disposed = false;
@@ -76,9 +85,6 @@ export class PdfWidthCommand {
   }
 
   private isCurrent(editor: Editor, view: MarkdownView): boolean {
-    return view instanceof MarkdownView && this.app.workspace.getActiveViewOfType(MarkdownView) === view
-      && !!view.file && view.editor === editor && view.getMode() === 'source'
-      && view.containerEl.isConnected && this.app.workspace.getLeavesOfType('markdown').includes(view.leaf)
-      && this.editors.isEditable(editor);
+    return isCurrentPdfWidthEditor(this.app, this.editors, editor, view);
   }
 }

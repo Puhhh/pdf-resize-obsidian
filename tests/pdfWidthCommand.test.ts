@@ -195,7 +195,7 @@ describe('plugin command registration', () => {
       registerMarkdownPostProcessor: vi.fn(), registerEditorSuggest,
     });
     plugin.onload();
-    expect(addCommand).toHaveBeenCalledTimes(1);
+    expect(addCommand).toHaveBeenCalledTimes(2);
     // Check the user-facing contract without invoking a mocked host editor.
     const command = addCommand.mock.calls[0][0];
     expect(command).toMatchObject({ id: 'change-pdf-width', name: 'Change PDF width' });
@@ -222,7 +222,7 @@ describe('plugin command registration', () => {
     }
     expect(registerEditorExtension).toHaveBeenCalledTimes(2);
     expect(registerEditorSuggest).toHaveBeenCalledTimes(1);
-    expect(register).toHaveBeenCalledTimes(2);
+    expect(register).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -241,7 +241,7 @@ it('disables inline completion with one notice on an unsupported host while reta
   expect(suggest.onTrigger({ line: 0, ch: 5 }, h.editor, h.view.file)).toBeNull();
   expect(notices).toHaveLength(1);
   expect(notices[0]).toContain('unavailable');
-  expect(addCommand).toHaveBeenCalledTimes(1);
+  expect(addCommand).toHaveBeenCalledTimes(2);
 });
 
 function submitCustom(value: string) {

@@ -1,7 +1,7 @@
 # PDF Resize
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.0-blue)](./manifest.json)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue)](./manifest.json)
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.8%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tests](https://img.shields.io/badge/tests-vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
@@ -19,8 +19,9 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 - Keeps embeds responsive without exceeding the available note width
 - Leaves PDFs without a valid width at Obsidian's default size
 - Choose a PDF embed's width with a command in Source mode or Live Preview
+- Preview and normalize PDF widths throughout the current note in one undoable operation
 - Offers 320/500/720px widths and Custom width next to the cursor after `|` inside a PDF wiki embed
-- Makes no network requests; passive rendering leaves notes untouched, and choosing a width edits only the selected Markdown embed
+- Makes no network requests; passive rendering leaves notes untouched, and explicit width commands edit only the chosen Markdown embeds
 
 ## Installation
 
@@ -67,6 +68,32 @@ In Source mode or Live Preview, type `|` inside a PDF wiki embed, for example `!
 Typing digits filters the presets; **Custom width…** remains available even when none match. It opens the custom-width dialog directly, prefilled with the existing numeric suffix. Enter pixels (`100`–`4096`) or a percentage (`1%`–`100%`), then confirm to replace only that suffix. Cancelling leaves the note unchanged. Press Escape to dismiss the menu and continue typing any supported width manually, such as `640`. Suggestions do not restrict manual input or change the note until you choose a value. They also work while typing an unfinished `![[Paper.pdf|`; choosing a preset inserts only the number, so you can finish the brackets yourself. Existing closing brackets, page/height parameters, and surrounding text are preserved.
 
 Suggestions appear only for an empty or numeric width suffix of a PDF embed. They leave text aliases, other link types, code, comments, and frontmatter alone. Closing the menu or disabling the plugin cancels pending choices. The command below remains available for changing or resetting an existing width.
+
+### Normalize PDF widths in the current note
+
+1. Open a Markdown note in Source mode or Live Preview and run **PDF Resize: Normalize PDF widths in current note** from the command palette. You can assign a hotkey in Obsidian settings. The command processes the whole active note, regardless of cursor position or selection.
+2. Choose a width. The initial value is **500px**; presets offer **320 px**, **500 px**, and **720 px**. Enter a custom whole-number pixel width (`100`–`4096`) or percentage (`1%`–`100%`) in the same input, without spaces. Percentage rendering requires PDF Resize to remain enabled, as described above.
+3. Choose **All eligible PDF embeds** or **Only PDF embeds without a size**. The second mode means embeds with no `|` separator; existing pixel or percentage aliases are left as written. Empty aliases (`![[Paper.pdf|]]`), text aliases, and unsupported sizes such as `500px` are protected and skipped in both modes.
+4. Review the counts and list of source lines, occurrences, old/new widths, and skip reasons. Longer lists have **Previous** and **Next** pages; the counts cover the complete note. Changing width or mode updates the preview without editing anything. **Apply changes** is disabled for invalid input or when nothing would change.
+5. Select **Apply changes** to apply the complete previewed batch. One **Undo** restores the whole batch; **Redo** reapplies it. **Cancel** or Escape leaves the note unchanged.
+
+For example, applying 500px to all eligible embeds changes:
+
+```markdown
+![[Paper.pdf#page=3&selection=1,2,3,4]]
+![[Paper.pdf|720]]
+```
+
+to:
+
+```markdown
+![[Paper.pdf#page=3&selection=1,2,3,4|500]]
+![[Paper.pdf|500]]
+```
+
+Paths, page/selection parameters, and surrounding text are preserved. Code examples, frontmatter, HTML/Obsidian comments, escaped embeds, incomplete or ambiguous links, and other file types are excluded. Already identical canonical widths create no edit; legacy widths below 100px and supported percentage widths can be replaced in the all-eligible mode.
+
+If the note changes while the preview is open, or its originating file/view/editor is no longer active and editable, the entire batch is rejected with retry guidance. Run the command again for a fresh preview. Closing the dialog, starting another batch, or disabling the plugin cancels pending application. The command never processes other notes or modifies PDF files.
 
 ### Change width with a command
 

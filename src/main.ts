@@ -16,6 +16,7 @@ import {
   resizePdfEmbeds,
 } from './pdfResize';
 import { PdfWidthCommand, PdfWidthEditorRegistry } from './pdfWidthCommand';
+import { PdfWidthBatchCommand } from './pdfWidthBatchCommand';
 import { PdfWidthSuggest } from './pdfWidthSuggest';
 import { prioritizePdfWidthSuggest } from './pdfWidthSuggestPriority';
 import type { PdfSize } from './pdfSize';
@@ -139,6 +140,20 @@ export default class PdfResizePlugin extends Plugin {
           return;
         }
         widthCommand.run(view.editor, view);
+      },
+    });
+    const batchCommand = new PdfWidthBatchCommand(this.app, editors);
+    this.register(() => batchCommand.dispose());
+    this.addCommand({
+      id: 'normalize-pdf-widths',
+      name: 'Normalize PDF widths in current note',
+      callback: () => {
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+        if (!view || view.getMode() !== 'source') {
+          new Notice('Open an editable Markdown note in editing mode to normalize PDF widths.');
+          return;
+        }
+        batchCommand.run(view.editor, view);
       },
     });
     this.registerEditorExtension(pdfResizeLivePreviewExtension);
