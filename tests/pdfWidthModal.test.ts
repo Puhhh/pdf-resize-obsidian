@@ -29,7 +29,7 @@ describe('PDF width dialogs', () => {
     const session = new PdfWidthPickerSession({} as App, null, callback);
     session.open();
     choose(String(width));
-    expect(callback).toHaveBeenCalledExactlyOnceWith(width);
+    expect(callback).toHaveBeenCalledExactlyOnceWith({ unit: 'px', value: width });
     expect(dialogs[0].opened).toBe(false);
   });
   it('returns reset', () => {
@@ -45,7 +45,7 @@ describe('PDF width dialogs', () => {
     expect(callback).not.toHaveBeenCalled();
     expect(dialogs[0].opened).toBe(false);
     const custom = submit('640');
-    expect(callback).toHaveBeenCalledExactlyOnceWith(640);
+    expect(callback).toHaveBeenCalledExactlyOnceWith({ unit: 'px', value: 640 });
     expect(custom.opened).toBe(false);
   });
   it('shows validation feedback without applying, then allows a corrected value', () => {
@@ -57,7 +57,7 @@ describe('PDF width dialogs', () => {
     expect(custom.contentEl.querySelector('[role=alert]')!.textContent).toContain('100 through 4096');
     expect(callback).not.toHaveBeenCalled();
     submit('100');
-    expect(callback).toHaveBeenCalledExactlyOnceWith(100);
+    expect(callback).toHaveBeenCalledExactlyOnceWith({ unit: 'px', value: 100 });
   });
   it.each([false, true])('cancels the picker or custom dialog without applying (custom=%s)', custom => {
     const callback = vi.fn();
@@ -97,13 +97,13 @@ describe('dialog lifetime and safe output', () => {
     old.onChooseSuggestion(action, new Event('click'));
     expect(callback).not.toHaveBeenCalled();
     submit('720');
-    expect(callback).toHaveBeenCalledExactlyOnceWith(720);
+    expect(callback).toHaveBeenCalledExactlyOnceWith({ unit: 'px', value: 720 });
   });
   it('renders labels as text and creates no injected HTML', () => {
     new PdfWidthPickerSession({} as App, '<img src=x onerror=alert(1)>', vi.fn()).open();
     const dialog = picker();
     const el = document.createElement('div');
-    dialog.renderSuggestion({ label: '<img src=x onerror=alert(1)>', width: 500 }, el);
+    dialog.renderSuggestion({ label: '<img src=x onerror=alert(1)>', width: { unit: 'px', value: 500 } }, el);
     expect(el.querySelector('img')).toBeNull();
     expect(el.textContent).toContain('<img');
     expect(dialog.contentEl.querySelector('img')).toBeNull();
@@ -132,4 +132,22 @@ it('keeps pasted input intact for validation instead of truncating to a valid pr
   submit('40960');
   expect(callback).not.toHaveBeenCalled();
   expect(input.value).toBe('40960');
+});
+
+it.each(['1%', '50%', '75%', '100%', '075%'])('accepts custom percentage %s and displays the current unit', token => {
+  const callback = vi.fn();
+  new PdfWidthPickerSession({} as App, '75%', callback).open();
+  expect(picker().placeholder).toContain('Current: 75%');
+  expect(picker().placeholder).not.toContain('75% px');
+  choose('Custom'); submit(token);
+  expect(callback).toHaveBeenCalledExactlyOnceWith({ unit: 'percent', value: Number(token.slice(0, -1)) });
+});
+it.each(['0%', '101%', '75.5%', '-75%', ' 75%', '75%;color:red', '1000%'])('rejects custom percentage %s without editing', token => {
+  const callback = vi.fn();
+  new PdfWidthPickerSession({} as App, null, callback).open();
+  choose('Custom');
+  const custom = submit(token);
+  expect(custom.opened).toBe(true);
+  expect(custom.contentEl.querySelector('[role=alert]')!.textContent).toContain('1% through 100%');
+  expect(callback).not.toHaveBeenCalled();
 });

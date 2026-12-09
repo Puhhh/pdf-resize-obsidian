@@ -88,7 +88,7 @@ describe('minimal suffix edits', () => {
     const result = resolvePdfWidthTarget(source, 11);
     expect(result.kind).toBe('target');
     if (result.kind !== 'target') return;
-    const edit = planPdfWidthEdit(result.target, width);
+    const edit = planPdfWidthEdit(result.target, width === null ? null : { unit: 'px', value: width });
     expect(edit).not.toBeNull();
     if (!edit) return;
     expect(source.slice(0, edit.from) + edit.text + source.slice(edit.to))
@@ -101,7 +101,7 @@ describe('minimal suffix edits', () => {
   ] as const)('produces no edit for %s / %s', (source, width) => {
     const result = resolvePdfWidthTarget(source, 5);
     if (result.kind !== 'target') throw new Error('Expected target');
-    expect(planPdfWidthEdit(result.target, width)).toBeNull();
+    expect(planPdfWidthEdit(result.target, width === null ? null : { unit: 'px', value: width })).toBeNull();
   });
   it.each(['Title', '', '500px', '500x700', '0', '4097', ' 500', '500 ', '500|720', '<img src=x>'])('protects alias %s', alias => {
     expect(resolvePdfWidthTarget(`![[Paper.pdf|${alias}]]`, 5).kind).toBe('protected-alias');
@@ -110,9 +110,9 @@ describe('minimal suffix edits', () => {
 
 describe('custom width input', () => {
   it.each(['100', '640', '4096', '0500'])('accepts and canonicalizes %s', value => {
-    expect(parseCustomPdfWidth(value)).toBe(Number(value));
+    expect(parseCustomPdfWidth(value)).toEqual({ unit: 'px', value: Number(value) });
   });
-  it.each(['', '99', '4097', ' 500', '500 ', '+500', '-500', '500.5', '5e2', '500px', '50%', '<b>500</b>', '５００', '1'.repeat(10000)])('rejects invalid custom input %s', value => {
+  it.each(['', '99', '4097', ' 500', '500 ', '+500', '-500', '500.5', '5e2', '500px', '0%', '101%', '75.5%', '<b>500</b>', '５００', '1'.repeat(10000)])('rejects invalid custom input %s', value => {
     expect(parseCustomPdfWidth(value)).toBeNull();
   });
 });
@@ -181,5 +181,26 @@ describe('inline width completion resolution', () => {
   });
   it.each(['`![[Paper.pdf|]]`', '```\n![[Paper.pdf|]]\n```', '- > ~~~\n  > ![[Paper.pdf|]]\n  > ~~~', '>\t  ![[Paper.pdf|]]', '<!-- ![[Paper.pdf|]] -->', '%% ![[Paper.pdf|]] %%', '---\nexample: ![[Paper.pdf|]]\n---', '\\![[Paper.pdf|]]'])('keeps literal examples excluded: %s', source => {
     expect(resolvePdfWidthCompletion(source, source.indexOf('|') + 1)).toBeNull();
+  });
+});
+
+describe('percentage suffix edits', () => {
+  it.each([
+    ['![[Paper.pdf#page=3&height=400|500]]', { unit: 'percent', value: 75 }, '![[Paper.pdf#page=3&height=400|75%]]'],
+    ['![[Paper.pdf#page=3&height=400|75%]]', { unit: 'px', value: 720 }, '![[Paper.pdf#page=3&height=400|720]]'],
+    ['![[Paper.pdf#page=3&height=400|75%]]', null, '![[Paper.pdf#page=3&height=400]]'],
+  ] as const)('changes only the suffix in %s', (source, size, expected) => {
+    const result = resolvePdfWidthTarget(source, 5);
+    if (result.kind !== 'target') throw new Error('Expected target');
+    const edit = planPdfWidthEdit(result.target, size)!;
+    expect(source.slice(0, edit.from) + edit.text + source.slice(edit.to)).toBe(expected);
+  });
+  it('does not edit an identical percentage', () => {
+    const result = resolvePdfWidthTarget('![[Paper.pdf|75%]]', 5);
+    if (result.kind !== 'target') throw new Error('Expected target');
+    expect(planPdfWidthEdit(result.target, { unit: 'percent', value: 75 })).toBeNull();
+  });
+  it.each(['0%', '101%', '75.5%', '75%;color:red'])('protects invalid alias %s', alias => {
+    expect(resolvePdfWidthTarget(`![[Paper.pdf|${alias}]]`, 5).kind).toBe('protected-alias');
   });
 });

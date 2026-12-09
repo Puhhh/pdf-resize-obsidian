@@ -243,3 +243,39 @@ it('disables inline completion with one notice on an unsupported host while reta
   expect(notices[0]).toContain('unavailable');
   expect(addCommand).toHaveBeenCalledTimes(1);
 });
+
+function submitCustom(value: string) {
+  choose('Custom');
+  const custom = dialogs[dialogs.length - 1];
+  custom.contentEl.querySelector('input')!.value = value;
+  custom.contentEl.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+}
+
+describe('percentage command flow', () => {
+  it.each(['1%', '75%', '100%'])('sets %s in one atomic suffix transaction', value => {
+    const h = setup(); h.command.run(h.editor, h.view); submitCustom(value);
+    expect(h.editor.getValue()).toBe(`![[Paper.pdf#page=3&height=400|${value}]]`);
+    expect(h.transaction).toHaveBeenCalledTimes(1);
+    expect(h.transaction.mock.calls[0][0].changes).toHaveLength(1);
+    expect(h.transaction.mock.calls[0][1]).toBe('pdf-resize');
+  });
+  it.each(['Reset', '720', 'same'])('handles %s for an existing percentage', choice => {
+    const h = setup('![[Paper.pdf#page=3|75%]]');
+    h.command.run(h.editor, h.view);
+    if (choice === 'same') submitCustom('75%'); else choose(choice);
+    expect(h.editor.getValue()).toBe(choice === 'Reset' ? '![[Paper.pdf#page=3]]' : choice === '720' ? '![[Paper.pdf#page=3|720]]' : '![[Paper.pdf#page=3|75%]]');
+    expect(h.transaction).toHaveBeenCalledTimes(choice === 'same' ? 0 : 1);
+  });
+  it.each(['document', 'file', 'unload'])('rejects pending percentage after %s changes', condition => {
+    const h = setup('![[Paper.pdf|75%]]'); h.command.run(h.editor, h.view);
+    choose('Custom');
+    const custom = dialogs[dialogs.length - 1];
+    const form = custom.contentEl.querySelector('form')!;
+    custom.contentEl.querySelector('input')!.value = '50%';
+    if (condition === 'document') h.setSource('![[Other.pdf|75%]]');
+    if (condition === 'file') h.view.file = { path: 'other.md' } as NativeView['file'];
+    if (condition === 'unload') h.command.dispose();
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(h.transaction).not.toHaveBeenCalled();
+  });
+});

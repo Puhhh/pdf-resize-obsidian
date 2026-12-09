@@ -1,7 +1,7 @@
 # PDF Resize
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-blue)](./manifest.json)
+[![Version](https://img.shields.io/badge/version-0.3.0-blue)](./manifest.json)
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.8%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tests](https://img.shields.io/badge/tests-vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
@@ -13,12 +13,13 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 ## Features
 
 - Uses familiar syntax: `![[file.pdf|500]]`
+- Supports relative widths such as `![[file.pdf|75%]]`
 - Works in Reading view and Live Preview
 - Accepts whole-number widths from `1` to `4096` pixels and enforces a minimum rendered width of `100px`
 - Keeps embeds responsive without exceeding the available note width
 - Leaves PDFs without a valid width at Obsidian's default size
 - Choose a PDF embed's width with a command in Source mode or Live Preview
-- Suggests 320/500/720px widths next to the cursor after `|` inside a PDF wiki embed
+- Offers 320/500/720px widths and Custom width next to the cursor after `|` inside a PDF wiki embed
 - Makes no network requests; passive rendering leaves notes untouched, and choosing a width edits only the selected Markdown embed
 
 ## Installation
@@ -51,11 +52,19 @@ For example, `![[example.pdf|10]]` renders at `100px`, while `![[example.pdf|500
 
 `![[example.pdf]]` keeps Obsidian's default PDF size.
 
+### Relative width
+
+Use `![[file.pdf|75%]]` to occupy 75% of the containing block's available content width in Reading view and Live Preview. The width follows both shrinking and expanding panes; inside lists and callouts it follows that local block. Height changes proportionally.
+
+Percentages must be whole numbers from `1%` through `100%`, without spaces. The rendered minimum is `100px`, capped by the available space: `1%` in an 800px block renders at 100px, and in an 80px block at 80px. Leading zeros are accepted within a maximum of three digits (`075%` means `75%`). `0%`, `101%`, decimals, signs, and additional units are ignored.
+
+Percentage syntax is an extension provided by **PDF Resize** and requires the plugin to be enabled. It is not a native Obsidian PDF sizing guarantee. Existing pixel widths continue to work as before.
+
 ### Choose a width while typing
 
-In Source mode or Live Preview, type `|` inside a PDF wiki embed, for example `![[Paper.pdf|]]`. A menu next to the cursor offers **320 px**, **500 px**, and **720 px**. Choose with the arrow keys and Enter, or click a value.
+In Source mode or Live Preview, type `|` inside a PDF wiki embed, for example `![[Paper.pdf|]]`. A menu next to the cursor offers **320 px**, **500 px**, **720 px**, and **Custom width…**. Choose with the arrow keys and Enter, or click a value.
 
-Typing digits filters the presets. Press Escape to dismiss the menu and continue typing any supported width manually, such as `640`. Suggestions do not restrict manual input or change the note until you choose a value. They also work while typing an unfinished `![[Paper.pdf|`; choosing a preset inserts only the number, so you can finish the brackets yourself. Existing closing brackets, page/height parameters, and surrounding text are preserved.
+Typing digits filters the presets; **Custom width…** remains available even when none match. It opens the custom-width dialog directly, prefilled with the existing numeric suffix. Enter pixels (`100`–`4096`) or a percentage (`1%`–`100%`), then confirm to replace only that suffix. Cancelling leaves the note unchanged. Press Escape to dismiss the menu and continue typing any supported width manually, such as `640`. Suggestions do not restrict manual input or change the note until you choose a value. They also work while typing an unfinished `![[Paper.pdf|`; choosing a preset inserts only the number, so you can finish the brackets yourself. Existing closing brackets, page/height parameters, and surrounding text are preserved.
 
 Suggestions appear only for an empty or numeric width suffix of a PDF embed. They leave text aliases, other link types, code, comments, and frontmatter alone. Closing the menu or disabling the plugin cancels pending choices. The command below remains available for changing or resetting an existing width.
 
@@ -65,13 +74,13 @@ Suggestions appear only for an empty or numeric width suffix of a PDF embed. The
 2. Open the command palette and select **PDF Resize: Change PDF width** (search for `PDF` or `Change PDF width`).
 3. Choose **320 px**, **500 px**, **720 px**, **Custom width…**, or **Reset width**.
 
-Custom width accepts whole numbers from `100` through `4096`, without spaces or units. Invalid values show feedback without changing the note. Existing manually written widths of `1`–`99` remain supported and render at `100px`. To assign a shortcut, find **PDF Resize: Change PDF width** under **Settings → Hotkeys**.
+Custom width accepts whole numbers from `100` through `4096` for pixels, or `1%` through `100%` for relative widths, without spaces. For example, enter `500` or `75%`. Invalid values show feedback without changing the note. Existing manually written widths of `1`–`99` remain supported and render at `100px`. To assign a shortcut, find **PDF Resize: Change PDF width** under **Settings → Hotkeys**.
 
-Choosing `500` changes `![[Paper.pdf#page=3&height=400]]` to `![[Paper.pdf#page=3&height=400|500]]`. Reset removes only an existing numeric width, preserving the path and PDF parameters. One Undo reverses a change; Redo reapplies it. Cancelling or choosing the existing width makes no edit.
+Choosing `500` changes `![[Paper.pdf#page=3&height=400]]` to `![[Paper.pdf#page=3&height=400|500]]`. Choosing `75%` instead writes `![[Paper.pdf#page=3&height=400|75%]]`. The command can switch between pixels and percentages. Reset removes only a recognized pixel or percentage width, preserving the path and PDF parameters. One Undo reverses a change; Redo reapplies it. Cancelling or choosing the existing width makes no edit.
 
 The command stays visible in the palette in every view. When invoked in Reading view or without an active Markdown note, it explains how to switch to editing without changing anything. It targets only the embed containing the cursor, even when the same PDF appears twice. It does nothing in Reading view, outside a PDF wiki embed, with selected text or multiple cursors, or inside code, comments, and frontmatter. The position immediately after the final `]]` is outside the embed.
 
-Text aliases such as `![[Paper.pdf|Article title]]` and unsupported suffixes such as `|500px` are protected: the command explains the refusal and leaves them unchanged. Edit those aliases manually if you want to replace them with a numeric width. If the note or active editor changes while the picker is open, the command asks you to retry instead of applying an old selection.
+Text aliases such as `![[Paper.pdf|Article title]]` and unsupported suffixes such as `|500px` are protected: the command explains the refusal and leaves them unchanged. Edit those aliases manually if you want to replace them with a supported width. If the note or active editor changes while the picker is open, the command asks you to retry instead of applying an old selection.
 
 ## Support development
 
@@ -135,14 +144,20 @@ The release workflow verifies that the tag version matches `package.json`, `mani
 - Confirm `0`, `4097`, decimals, negative numbers, text, and mixed values are ignored.
 - Confirm `![[file.pdf]]` and non-PDF embeds stay unchanged.
 - Resize the pane below and above requested width.
+- Check `1%`, `75%`, and `100%` in Reading view and Live Preview alongside pixel widths; confirm percentage widths grow and shrink with their containing blocks, without progressive shrinking after repeated updates.
+- For `75%`, check blocks of 800/1200/400px produce 600/900/300px PDFs. Check lists/callouts use their local content width, excluding padding.
+- Check `1%` uses the 100px minimum where space permits and fits a block narrower than 100px. Check hidden/off-screen embeds recover when shown; switching to Source mode or disabling the plugin removes sizing.
+- Confirm `0%`, `101%`, fractional percentages, signs, and spaces receive no plugin sizing.
 - Reload Obsidian and confirm sizing still works without console errors.
 - In Source mode and Live Preview, test the width command from the palette and an assigned hotkey: presets, custom `100`/`4096`, reset, cancellation, and one-step Undo/Redo separate from preceding typing.
 - Paste `40960` into custom input; confirm it stays intact and is rejected, along with `99`, `500px`, and decimal values.
+- Use Custom width to set `1%`, `75%`, and `100%`; replace a percentage with a pixel preset and reset a percentage, checking parameters and Undo/Redo. Confirm current percentages are labelled with `%`, and `0%`/`101%`/fractional values show validation feedback.
 - Confirm the command changes only the chosen occurrence when two embeds use the same PDF, preserving page and height parameters.
 - Confirm text aliases, code examples (including nested lists/callouts), comments, frontmatter, and malformed links are never edited.
 - Change the note or active editor while the picker is open, then confirm a choice; verify it asks for a retry without modifying either note.
 - Open a picker and disable the plugin; confirm no pending choice can edit the note.
 - In Source mode and Live Preview, type `|` in a PDF embed; choose each preset with Enter and a click. Check filtering by `5`, Escape followed by manual `640`, and unfinished links without duplicate or auto-inserted brackets.
+- Choose **Custom width…** after `|` in both complete and unfinished PDF embeds; confirm pixel/percentage input, initial numeric suffix, cancellation, one-step Undo/Redo, preserved parameters/brackets, and rejection after switching notes or moving the cursor.
 - Confirm inline suggestions never appear in text aliases, non-PDF links, code, comments, or frontmatter; switching notes or moving the cursor before selection must not apply a stale choice.
 
 ## Privacy and safety
