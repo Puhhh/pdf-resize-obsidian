@@ -109,14 +109,6 @@ The command stays visible in the palette in every view. When invoked in Reading 
 
 Text aliases such as `![[Paper.pdf|Article title]]` and unsupported suffixes such as `|500px` are protected: the command explains the refusal and leaves them unchanged. Edit those aliases manually if you want to replace them with a supported width. If the note or active editor changes while the picker is open, the command asks you to retry instead of applying an old selection.
 
-## Support development
-
-If you find this plugin useful, consider supporting its development.
-
-[![Support my work](docs/assets/support-my-work.svg)](https://github.com/Puhhh#support-my-work)
-
-All plugin features remain free.
-
 ## Development
 
 Use Node.js 24 for parity with the reference plugin toolchain.
